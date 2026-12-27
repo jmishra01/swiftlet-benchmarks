@@ -1,0 +1,4 @@
+__pycache__/
+*.jar
+.venv/
+results.json
