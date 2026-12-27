@@ -35,6 +35,16 @@ def measure(function, seconds):
     return 1000 * statistics.median(samples)
 
 
+def print_table(header, rows):
+    """Print an aligned Markdown table. The first two columns are text, the others numbers."""
+    widths = [max(map(len, column)) for column in zip(header, *rows)]
+    rule = ["-" * width if i < 2 else "-" * (width - 1) + ":" for i, width in enumerate(widths)]
+    for row in (header, rule, *rows):
+        cells = (cell.ljust(width) if i < 2 else cell.rjust(width)
+                 for i, (cell, width) in enumerate(zip(row, widths)))
+        print("|", " | ".join(cells), "|")
+
+
 def main():
     arguments = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     arguments.add_argument("--seconds", type=float, default=0.3, help="time spent on each number")
@@ -83,9 +93,9 @@ def main():
     for workload, texts in workloads.items():
         small, large = (len(text) for text, _ in texts)
         print(f"\n### {workload}\n")
-        print(f"| Library | Version | {small:,} chars (ms) | {large:,} chars (ms) | "
-              "Swiftlet LALR is, on the large text | Create parser (ms) |")
-        print("|---|---|--:|--:|--:|--:|")
+        header = ("Library", "Version", f"{small:,} chars (ms)", f"{large:,} chars (ms)",
+                  "Swiftlet LALR is, on the large text", "Create parser (ms)")
+        table = []
         base = results["Swiftlet LALR", workload][1]
         rows = sorted((v[1], label, v) for (label, w), v in results.items() if w == workload)
         for _, label, (a, b, create) in rows:
@@ -93,7 +103,8 @@ def main():
             if label == "Swiftlet LALR":
                 factor = "-"
             made = "-" if label.startswith(("json.loads", "ANTLR4")) else f"{create:.3f}"
-            print(f"| {label} | {versions[label]} | {a:.4f} | {b:.3f} | {factor} | {made} |")
+            table.append((label, versions[label], f"{a:.4f}", f"{b:.3f}", factor, made))
+        print_table(header, table)
 
     print("\nFailures:", *failures, sep="\n  ") if failures else print("\nNo failures.")
     if options.json:
